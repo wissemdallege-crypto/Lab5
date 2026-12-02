@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Exercice 1 - Gestion des produits</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .menu { margin-bottom: 20px; }
+        .menu button { margin-right: 5px; padding: 6px 10px; cursor: pointer; }
+        .zone { display: none; margin-top: 15px; }
+        fieldset { width: 400px; padding: 15px; }
+        .champ { margin-bottom: 10px; }
+        .champ label { display: inline-block; width: 100px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 15px; }
+        table, th, td { border: 1px solid black; padding: 8px; text-align: left; }
+    </style>
+</head>
+<body>
+
+    <!-- Menu de navigation -->
+    <div class="menu">
+        <button onclick="afficherZone('zoneNouveauProduit')">Nouveau Produit</button>
+        <button onclick="afficherZone('zoneModificationProduit')">Modification de Produit</button>
+        <button onclick="afficherZone('zoneSuppressionProduit')">Suppression de Produit</button>
+        <button onclick="afficherZone('zoneListeProduit'); listerProduit();">Liste Produit</button>
+    </div>
+
+    <!-- Zone : Nouveau Produit -->
+    <div id="zoneNouveauProduit" class="zone" style="display: block;">
+        <h3>Nouveau produit</h3>
+        <div class="champ"><label>Description</label><input type="text" id="txtDescriptionN"></div>
+        <div class="champ"><label>Image</label><input type="text" id="txtImageN"></div>
+        <div class="champ"><label>Prix</label><input type="text" id="txtPrixN"></div>
+        <div class="champ"><label>Details</label><input type="text" id="txtDetailN"></div>
+        <button onclick="enregistrer()">Enregistrer</button>
+    </div>
+
+    <!-- Zone : Modification de Produit -->
+    <div id="zoneModificationProduit" class="zone">
+        <h3>Modification de produit</h3>
+        <div class="champ">
+            <label>ID du produit</label>
+            <input type="text" id="txtIdM">
+            <button onclick="rechercherModification()">Rechercher</button>
+        </div>
+        <fieldset>
+            <legend>Modification souhaitée</legend>
+            <div class="champ"><label>Description</label><input type="text" id="txtDescriptionM"></div>
+            <div class="champ"><label>Image</label><input type="text" id="txtImageM"></div>
+            <div class="champ"><label>Prix</label><input type="text" id="txtPrixM"></div>
+            <div class="champ"><label>Details</label><input type="text" id="txtDetailM"></div>
+            <button onclick="modifier()">Modifier</button>
+            
+        </fieldset>
+    </div>
+
+    <!-- Zone : Suppression de Produit -->
+    <div id="zoneSuppressionProduit" class="zone">
+        <h3>Suppression de produit</h3>
+        <div class="champ">
+            <label>ID du produit</label>
+            <input type="text" id="txtIdS">
+            <button onclick="rechercherSuppression()">Rechercher</button>
+        </div>
+        <fieldset>
+            <legend>Produit à supprimer</legend>
+            <div class="champ"><label>Description</label><input type="text" id="txtDescriptionS" disabled></div>
+            <div class="champ"><label>Image</label><input type="text" id="txtImageS" disabled></div>
+            <div class="champ"><label>Prix</label><input type="text" id="txtPrixS" disabled></div>
+            <div class="champ"><label>Details</label><input type="text" id="txtDetailS" disabled></div>
+            <button onclick="supprimer()">Supprimer</button>
+        </fieldset>
+    </div>
+
+    <!-- Zone : Liste des Produits -->
+    <div id="zoneListeProduit" class="zone">
+        <h3>Liste de produit</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>Description</th>
+                    <th>Image</th>
+                    <th>Prix</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody id="idCorpsTableau"></tbody>
+        </table>
+    </div>
+
+    <!-- Script JavaScript connectant l'interface aux API du serveur 3000 -->
+    <script src="config.js"></script>
+    <script>
+        const API_URL = `${API_BASE}/api`;
+
+        // Gestion du basculement entre les zones
+        function afficherZone(idZone) {
+            document.querySelectorAll('.zone').forEach(function(z) {
+                z.style.display = 'none';
+            });
+            document.getElementById(idZone).style.display = 'block';
+        }
+
+        // 1. Lister les produits (GET /api/getProducts)
+        function listerProduit() {
+            fetch(`${API_URL}/getProducts`)
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.getElementById('idCorpsTableau');
+                    tbody.innerHTML = '';
+                    data.forEach(produit => {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td>${produit.id}</td>
+                                <td>${produit.description}</td>
+                                <td><img src="${API_BASE}/images/${produit.image}" alt="img" style="width: 50px; height: auto;" /></td>
+                                <td>${produit.prix}</td>
+                                <td>${produit.details}</td>
+                            </tr>
+                        `;
+                    });
+                })
+                .catch(err => console.error("Erreur de chargement :", err));
+        }
+
+        // 2. Enregistrer un nouveau produit (POST /api/createProduct)
+        function enregistrer() {
+            const produit = {
+                description: document.getElementById('txtDescriptionN').value,
+                image: document.getElementById('txtImageN').value,
+                prix: document.getElementById('txtPrixN').value,
+                details: document.getElementById('txtDetailN').value
+            };
+
+            fetch(`${API_URL}/createProduct`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(produit)
+            })
+            .then(res => res.text())
+            .then(msg => {
+                alert(msg);
+                // Vider les champs
+                document.getElementById('txtDescriptionN').value = '';
+                document.getElementById('txtImageN').value = '';
+                document.getElementById('txtPrixN').value = '';
+                document.getElementById('txtDetailN').value = '';
+            })
+            .catch(err => alert("Erreur lors de l'ajout"));
+        }
+
+        // 3. Rechercher un produit pour modification (GET /api/getProduct/:id)
+        function rechercherModification() {
+            const id = document.getElementById('txtIdM').value;
+            if (!id) { alert("Veuillez entrer un ID"); return; }
+
+            fetch(`${API_URL}/getProduct/${id}`)
+                .then(res => res.json())
+                .then(response => {
+                    const produit = response.data;
+                    if (produit && produit.id) {
+                        document.getElementById('txtDescriptionM').value = produit.description || '';
+                        document.getElementById('txtImageM').value = produit.image || '';
+                        document.getElementById('txtPrixM').value = produit.prix || '';
+                        document.getElementById('txtDetailM').value = produit.details || '';
+                    } else {
+                        alert("Produit non trouvé");
+                    }
+                })
+                .catch(err => alert("Erreur lors de la recherche"));
+        }
+
+        // 4. Modifier le produit (PUT /api/updateProduct/:id)
+        function modifier() {
+            const id = document.getElementById('txtIdM').value;
+            if (!id) { alert("Veuillez d'abord rechercher un produit par son ID"); return; }
+
+            const produit = {
+                description: document.getElementById('txtDescriptionM').value,
+                image: document.getElementById('txtImageM').value,
+                prix: document.getElementById('txtPrixM').value,
+                details: document.getElementById('txtDetailM').value
+            };
+
+            fetch(`${API_URL}/updateProduct/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(produit)
+            })
+            .then(res => res.text())
+            .then(msg => {
+                alert(msg);
+            })
+            .catch(err => alert("Erreur lors de la modification"));
+             
+        }
+
+        // 5. Rechercher un produit pour suppression (GET /api/getProduct/:id)
+        function rechercherSuppression() {
+            const id = document.getElementById('txtIdS').value;
+            if (!id) { alert("Veuillez entrer un ID"); return; }
+
+            fetch(`${API_URL}/getProduct/${id}`)
+                .then(res => res.json())
+                .then(response => {
+                    const produit = response.data;
+                    if (produit && produit.id) {
+                        document.getElementById('txtDescriptionS').value = produit.description || '';
+                        document.getElementById('txtImageS').value = produit.image || '';
+                        document.getElementById('txtPrixS').value = produit.prix || '';
+                        document.getElementById('txtDetailS').value = produit.details || '';
+                    } else {
+                        alert("Produit non trouvé");
+                    }
+                })
+                .catch(err => alert("Erreur lors de la recherche"));
+        }
+
+        // 6. Supprimer le produit (DELETE /api/deleteProduct/:id)
+        function supprimer() {
+            const id = document.getElementById('txtIdS').value;
+            if (!id) { alert("Veuillez sélectionner un produit à supprimer"); return; }
+
+            fetch(`${API_URL}/deleteProduct/${id}`, {
+                method: 'DELETE'
+            })
+            .then(res => res.text())
+            .then(msg => {
+                alert(msg);
+                // Vider les champs et l'ID
+                document.getElementById('txtIdS').value = '';
+                document.getElementById('txtDescriptionS').value = '';
+                document.getElementById('txtImageS').value = '';
+                document.getElementById('txtPrixS').value = '';
+                document.getElementById('txtDetailS').value = '';
+            })
+            .catch(err => alert("Erreur lors de la suppression"));
+        }
+    </script>
+</body>
+</html>
